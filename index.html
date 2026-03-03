@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Романтический квест к 8 марта</title>
+  <style>
+    /* ═══════════════════════════════════════════════════════════════
+       Базовые стили и переменные
+       ═══════════════════════════════════════════════════════════════ */
+    :root {
+      --bg-start: #ffeef8;
+      --bg-end: #fff0f5;
+      --accent: #e91e8c;
+      --accent-soft: #f8b4d9;
+      --text: #5c3d4a;
+      --white: #fff;
+      --shadow: rgba(233, 30, 140, 0.15);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html {
+      -webkit-text-size-adjust: 100%;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Georgia', 'Times New Roman', serif;
+      min-height: 100vh;
+      min-height: 100dvh;
+      overflow-x: hidden;
+      color: var(--text);
+      /* Анимированный градиент фона */
+      background: linear-gradient(135deg, var(--bg-start) 0%, var(--bg-end) 50%, #ffe8f0 100%);
+      background-size: 400% 400%;
+      animation: gradientShift 12s ease infinite;
+    }
+
+    @keyframes gradientShift {
+      0%, 100% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+    }
+
+    /* ═══════════════════════════════════════════════════════════════
+       Частицы сердечек (контейнер)
+       ═══════════════════════════════════════════════════════════════ */
+    .hearts-bg {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .heart-particle {
+      position: absolute;
+      font-size: 1rem;
+      opacity: 0.4;
+      animation: floatHeart 8s ease-in-out infinite;
+    }
+
+    @keyframes floatHeart {
+      0%, 100% { transform: translateY(100vh) rotate(0deg); opacity: 0; }
+      10% { opacity: 0.4; }
+      90% { opacity: 0.2; }
+      100% { transform: translateY(-100px) rotate(360deg); opacity: 0; }
+    }
+
+    /* ═══════════════════════════════════════════════════════════════
+       Основной контейнер
+       ═══════════════════════════════════════════════════════════════ */
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 520px;
+      margin: 0 auto;
+      padding: calc(2rem + env(safe-area-inset-top, 0px)) calc(1.5rem + env(safe-area-inset-right, 0px)) calc(2rem + env(safe-area-inset-bottom, 0px)) calc(1.5rem + env(safe-area-inset-left, 0px));
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* ═══════════════════════════════════════════════════════════════
+       Экран приветствия
+       ═══════════════════════════════════════════════════════════════ */
+    .screen {
+      width: 100%;
+      text-align: center;
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+
+    .screen.active {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .screen.hiding {
+      opacity: 0;
+      transform: translateY(-20px);
+    }
+
+    .screen h1 {
+      font-size: clamp(1.5rem, 5vw, 2.2rem);
+      font-weight: 400;
+      margin-bottom: 1rem;
+      color: var(--accent);
+    }
+
+    .screen p {
+      font-size: 1rem;
+      margin-bottom: 2rem;
+      line-height: 1.6;
+    }
+
+    /* ═══════════════════════════════════════════════════════════════
+       Индикатор прогресса
+       ═══════════════════════════════════════════════════════════════ */
+    .progress {
+      font-size: 0.9rem;
+      margin-bottom: 1.5rem;
+      color: var(--accent);
+      font-weight: 500;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 6px;
+      background: rgba(233, 30, 140, 0.15);
+      border-radius: 3px;
+      overflow: hidden;
+      margin-bottom: 1.5rem;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent-soft), var(--accent));
+      border-radius: 3px;
+      transition: width 0.5s ease;
+    }
+
+    /* ═══════════════════════════════════════════════════════════════
+       Карточка вопроса
+       ═══════════════════════════════════════════════════════════════ */
+    .question-card {
+      background: var(--white);
+      border-radius: 20px;
+      padding: 2rem;
+      box-shadow: 0 10px 40px var(--shadow);
+      margin-bottom: 1.5rem;
+    }
+
+    /* Декоративные эмодзи на экране вопроса (разные для каждого) */
+    .question-emojis {
+      display: flex;
+      justify-content: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      margin-bottom: 1rem;
+      font-size: 1.5rem;
+      min-height: 2rem;
+    }
+
+    .question-emojis span {
+      opacity: 0.7;
+      animation: emojiFloat 3s ease-in-out infinite;
+    }
+
+    .question-emojis span:nth-child(odd) { animation-delay: 0.2s; }
+    .question-emojis span:nth-child(3n) { animation-delay: 0.4s; }
+    .question-emojis span:nth-child(4n) { animation-delay: 0.6s; }
+
+    .question-emojis-bottom {
+      margin-top: 1rem;
+      margin-bottom: 0;
+    }
+
+    @keyframes emojiFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
+    }
+
+    .question-card h2 {
+      font-size: 1.2rem;
+      font-weight: 400;
+      margin-bottom: 1.5rem;
+      line-height: 1.5;
+    }
+
+    /* ═══════════════════════════════════════════════════════════════
+       Кнопки ответов (мягкие, с hover-анимацией)
+       ═══════════════════════════════════════════════════════════════ */
+    .answers {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .btn {
+      padding: 1rem 1.5rem;
+      border: none;
+      border-radius: 14px;
+      font-family: inherit;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: transform 0.25s ease, box-shadow 0.25s ease, background 0.3s ease;
+      background: linear-gradient(135deg, var(--accent-soft), #fad0e8);
+      color: var(--text);
+      box-shadow: 0 4px 15px rgba(233, 30, 140, 0.2);
+    }
+
+    .btn:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 25px rgba(233, 30, 140, 0.3);
+      background: linear-gradient(135deg, #fad0e8, var(--accent-soft));
+    }
+
+    .btn:active {
+      transform: translateY(-1px);
+    }
+
+    /* Увеличенная область нажатия на мобильных (touch target min 44px) */
+    .btn {
+      min-height: 44px;
+    }
+
+    /* ═══════════════════════════════════════════════════════════════
+       Экран объяснения (почему ответ правильный)
+       ═══════════════════════════════════════════════════════════════ */
+    .explanation-card {
+      display: none;
+      width: 100%;
+      text-align: center;
+    }
+
+    .explanation-card.show {
+      display: block;
+      animation: fadeIn 0.5s ease;
+    }
+
+    .explanation-image-wrap {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 1rem;
+    }
+
+    .explanation-card img {
+      display: block;
+      width: 100%;
+      max-width: 320px;
+      height: auto;
+      max-height: 280px;
+      border-radius: 16px;
+      object-fit: cover;
+      margin: 0 auto;
+      box-shadow: 0 8px 30px var(--shadow);
+    }
+
+    .explanation-card .explanation-text {
+      font-size: 1rem;
+      line-height: 1.6;
+      margin-bottom: 1.5rem;
+      padding: 0 0.5rem;
+    }
+
+    .explanation-card .btn {
+      min-width: 180px;
+    }
+
+    /* ═══════════════════════════════════════════════════════════════
+       Сообщение об ошибке
+       ═══════════════════════════════════════════════════════════════ */
+    .error-msg {
+      margin-top: 1rem;
+      padding: 0.75rem 1rem;
+      background: rgba(255, 182, 193, 0.5);
+      border-radius: 12px;
+      font-size: 0.95rem;
+      color: #8b5a5a;
+      display: none;
+      animation: shake 0.5s ease;
+    }
+
+    .error-msg.show {
+      display: block;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+
+    /* ═══════════════════════════════════════════════════════════════
+       Финальный экран
+       ═══════════════════════════════════════════════════════════════ */
+    .final-screen {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.85);
+      z-index: 100;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: calc(2rem + env(safe-area-inset-top, 0px)) calc(2rem + env(safe-area-inset-right, 0px)) calc(2rem + env(safe-area-inset-bottom, 0px)) calc(2rem + env(safe-area-inset-left, 0px));
+      text-align: center;
+    }
+
+    .final-screen.active {
+      display: flex;
+      animation: fadeIn 1s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .final-content {
+      max-width: 420px;
+    }
+
+    .typed-text {
+      font-size: 1.3rem;
+      color: var(--white);
+      min-height: 2.5em;
+      margin-bottom: 1rem;
+      line-height: 1.6;
+    }
+
+    .typed-text .cursor {
+      display: inline-block;
+      width: 2px;
+      height: 1.2em;
+      background: var(--accent-soft);
+      margin-left: 2px;
+      vertical-align: text-bottom;
+      animation: blink 1s step-end infinite;
+    }
+
+    @keyframes blink {
+      50% { opacity: 0; }
+    }
+
+    .prize-text {
+      font-size: 1.4rem;
+      color: var(--accent-soft);
+      margin-bottom: 2rem;
+      opacity: 0;
+    }
+
+    .prize-text.show {
+      animation: fadeIn 0.8s ease forwards;
+    }
+
+    /* Фото — путь к изображению: ./photo.jpg */
+    .final-photo {
+      width: 200px;
+      height: 200px;
+      margin: 0 auto 2rem;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 4px solid var(--accent-soft);
+      box-shadow: 0 0 30px rgba(248, 180, 217, 0.5);
+      opacity: 0;
+    }
+
+    .final-photo.show {
+      animation: fadeIn 1s ease 0.5s forwards;
+    }
+
+    .final-photo-placeholder {
+      width: 200px;
+      height: 200px;
+      margin: 0 auto 2rem;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent-soft), var(--accent));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--white);
+      font-size: 3rem;
+      opacity: 0;
+    }
+
+    .final-photo-placeholder.show {
+      animation: fadeIn 1s ease 0.5s forwards;
+    }
+
+    /* Кнопка «Настоящий сюрприз» */
+    .surprise-btn {
+      padding: 1rem 2rem;
+      font-size: 1.1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    /* Скрытое сообщение (например, «Проверь под подушкой») */
+    .hidden-message {
+      display: none;
+      padding: 1.5rem;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 16px;
+      color: var(--accent-soft);
+      font-size: 1.3rem;
+      margin-top: 1rem;
+      border: 1px solid rgba(248, 180, 217, 0.3);
+      animation: fadeIn 0.8s ease;
+    }
+
+    .hidden-message.show {
+      display: block;
+    }
+
+    /* Canvas для конфетти */
+    #confetti-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 99;
+    }
+
+    /* ═══════════════════════════════════════════════════════════════
+       Адаптивность для мобильных устройств
+       ═══════════════════════════════════════════════════════════════ */
+    @media (max-width: 768px) {
+      .container {
+        padding: calc(1.5rem + env(safe-area-inset-top, 0px)) calc(1rem + env(safe-area-inset-right, 0px)) calc(1.5rem + env(safe-area-inset-bottom, 0px)) calc(1rem + env(safe-area-inset-left, 0px));
+        justify-content: flex-start;
+      }
+
+      .screen h1 {
+        font-size: 1.5rem;
+      }
+
+      .question-card {
+        padding: 1.25rem 1rem;
+        margin-bottom: 1rem;
+      }
+
+      .question-card h2 {
+        font-size: 1.1rem;
+        margin-bottom: 1.25rem;
+      }
+
+      .question-emojis {
+        font-size: 1.25rem;
+        margin-bottom: 0.75rem;
+      }
+
+      .answers {
+        gap: 0.6rem;
+      }
+
+      .btn {
+        padding: 0.95rem 1.25rem;
+        font-size: 0.95rem;
+      }
+
+      .progress {
+        font-size: 0.85rem;
+        margin-bottom: 1rem;
+      }
+
+      .progress-bar {
+        margin-bottom: 1rem;
+      }
+
+      .explanation-card img {
+        max-width: 100%;
+        max-height: 240px;
+      }
+
+      .explanation-card .explanation-text {
+        font-size: 0.95rem;
+        padding: 0;
+      }
+
+      .final-screen {
+        padding: 1.5rem 1rem;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+
+      .final-content {
+        max-width: 100%;
+      }
+
+      .typed-text {
+        font-size: 1.15rem;
+      }
+
+      .prize-text {
+        font-size: 1.2rem;
+      }
+
+      .final-photo,
+      .final-photo-placeholder {
+        width: 160px;
+        height: 160px;
+      }
+
+      .surprise-btn {
+        padding: 1rem 1.5rem;
+        font-size: 1rem;
+      }
+
+      .hidden-message {
+        font-size: 1.15rem;
+        padding: 1.25rem;
+      }
+    }
+
+    /* Маленькие экраны (до 380px) */
+    @media (max-width: 380px) {
+      .container {
+        padding: 1rem 0.75rem;
+      }
+
+      .question-card {
+        padding: 1rem 0.75rem;
+      }
+
+      .question-card h2 {
+        font-size: 1rem;
+      }
+
+      .question-emojis {
+        font-size: 1.1rem;
+      }
+
+      .btn {
+        padding: 0.85rem 1rem;
+        font-size: 0.9rem;
+      }
+
+      .explanation-card img {
+        max-height: 200px;
+      }
+
+      .final-photo,
+      .final-photo-placeholder {
+        width: 140px;
+        height: 140px;
+      }
+
+      .final-photo-placeholder {
+        font-size: 2.5rem;
+      }
+    }
+
+    /* Ландшафтная ориентация на мобильных */
+    @media (max-height: 500px) and (orientation: landscape) {
+      .container {
+        padding: 1rem;
+        justify-content: flex-start;
+      }
+
+      .question-card {
+        padding: 1rem;
+      }
+
+      .question-emojis {
+        margin-bottom: 0.5rem;
+        font-size: 1.1rem;
+      }
+
+      .question-emojis-bottom {
+        margin-top: 0.5rem;
+      }
+
+      .final-screen {
+        padding: 1rem;
+        overflow-y: auto;
+      }
+
+      .final-photo,
+      .final-photo-placeholder {
+        width: 120px;
+        height: 120px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Частицы сердечек на фоне -->
+  <div class="hearts-bg" id="heartsBg"></div>
+
+  <!-- Canvas для конфетти (показывается на финальном экране) -->
+  <canvas id="confetti-canvas" style="display: none;"></canvas>
+
+  <div class="container">
+    <!-- Экран приветствия -->
+    <section class="screen active" id="welcomeScreen">
+      <h1>💕 С Днём 8 марта! 💕</h1>
+      <p>Пройди романтический квест и узнай, какой подарок тебя ждёт...</p>
+      <button class="btn" id="startBtn">Начать квест</button>
+    </section>
+
+    <!-- Экран квеста (вопросы) -->
+    <section class="screen" id="quizScreen">
+      <div class="progress" id="progressText">1 / 10</div>
+      <div class="progress-bar">
+        <div class="progress-fill" id="progressFill" style="width: 10%"></div>
+      </div>
+      <div class="question-emojis" id="questionEmojis"></div>
+      <div class="question-card" id="questionCard">
+        <h2 id="questionText">Вопрос</h2>
+        <div class="answers" id="answersContainer"></div>
+        <div class="error-msg" id="errorMsg">Попробуй ещё раз! 💝</div>
+        <div class="question-emojis question-emojis-bottom" id="questionEmojisBottom"></div>
+      </div>
+      <!-- Экран объяснения после правильного ответа (фото + текст из папки image) -->
+      <div class="explanation-card" id="explanationCard">
+        <div class="explanation-image-wrap">
+          <img id="explanationImage" src="" alt="Фото">
+        </div>
+        <p class="explanation-text" id="explanationText"></p>
+        <button class="btn" id="continueBtn">Продолжить</button>
+      </div>
+    </section>
+
+    <!-- Финальный экран -->
+    <section class="final-screen" id="finalScreen">
+      <div class="final-content">
+        <div class="typed-text" id="typedText"></div>
+        <div class="prize-text" id="prizeText" style="display: none;">Приз — это я, любящий вас вечно ❤️</div>
+        <img class="final-photo" id="finalPhoto" src="./photo.jpg" alt="Наше фото" style="display: none;">
+        <div class="final-photo-placeholder" id="photoPlaceholder" style="display: none;">📷</div>
+        <button class="btn surprise-btn" id="surpriseBtn">Нажми, чтобы получить настоящий сюрприз</button>
+        <div class="hidden-message" id="hiddenMessage">Проверь под подушкой</div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Фоновая романтическая музыка (добавь свой файл music.mp3 в папку) -->
+  <!-- <audio id="bgMusic" loop>
+    <source src="./music.mp3" type="audio/mpeg">
+  </audio> -->
+
+  <script>
+    /* ═══════════════════════════════════════════════════════════════
+       ДАННЫЕ: вопросы, ответы, фото и объяснения — легко редактировать
+       Формат: {
+         question: "Вопрос",
+         answers: ["вариант1", "вариант2", ...],
+         correct: индекс правильного (0-based),
+         image: "image/файл.jpg",  // путь к фото из папки image
+         explanation: "Текст, почему ответ правильный"
+       }
+       ═══════════════════════════════════════════════════════════════ */
+    const QUIZ_DATA = [
+      {
+        question: "Первая встреча. какой расцветки шарф у тебя был?",
+        answers: ["Бежево-розовый", "Бежево-белый", "Красно-розовый", "Бежевый"],
+        correct: 0,
+        image: "image/q1.jpg",
+        explanation: "Помнишь тот первый день в алау? "
+      },
+      {
+        question: "А кофта с надписью I love you в какой расцветке?",
+        answers: ["Розовая", "Черная", "Фиолетовая", "Белая"],
+        correct: 2,
+        image: "image/q2.jpg",
+        explanation: "Сейчас бы бигбона ммм"
+      },
+      {
+        question: "Что мы синхронно часто говорим вместе?",
+        answers: ["Люблю тебя", "Жақсы көремін", "Жаным менің", "Я красивая.."],
+        correct: 2,
+        image: "image/q3.jpg",
+        explanation: "Конечно же Жаным менің"
+      },
+      {
+        question: "Если я встречу Джина, то что я загадаю?",
+        answers: ["Поехать в LA", "Много денег", "Сделать Павлодар столицей", "Чтобы ты стала обезьяной"],
+        correct: 3,
+        image: "image/q4.jpg",
+        explanation: "ахахах, сорри жаным"
+      },
+      {
+        question: "Какая надпись была в твоем блокноте с облаком?",
+        answers: ["Без труда не выловишь и рыбку из пруда", "Time is money", "My soul is a immense as a whole world", "Тихими шагами уверенно к мечте"],
+        correct: 2,
+        image: "image/q5.jpg",
+        explanation: "Не, ну сильные слова, очень сильные слова"
+      },
+      {
+        question: "Какая песня - наша? ",
+        answers: ["100 поцелуев", "Sleep on the floor", "Танцуй сама", "Hello"],
+        correct: 1,
+        image: "image/q6.jpg",
+        explanation: "Ну тут без вариантов"
+      },
+      {
+        question: "Какого числа мая мы покатались на велосипедах?",
+        answers: ["1", "5", "2", "3"],
+        correct: 0,
+        image: "image/q7.jpg",
+        explanation: "Твое милое личико со светом солнышко - лучшее воспоминание лета"
+      },
+      {
+        question: "В какой игре в первый раз у нас проснулся соревнавательный дух?",
+        answers: ["Мини-игры в телеграмме", "Мини-игры в тиктоке", "Мини-игры в инстаграмме", "Homescapes"],
+        correct: 2,
+        image: "image/q8.jpg",
+        explanation: "И тогда мы сделали ничью!"
+      },
+      {
+        question: "Что ты для меня впервые приготовила?",
+        answers: ["Синнабоны", "Пиццу", "Пирожки с картошкой", "Брауни"],
+        correct: 3,
+        image: "image/q9.jpg",
+        explanation: "Было капец как вкусно!!!"
+      },
+      {
+        question: "На какой фильм мы пошли вместе в первый раз?",
+        answers: ["Новичок", "Грешники", "Беги", "Хз не запомнил"],
+        correct: 3,
+        image: "image/q10.jpg",
+        explanation: "Я надеюсь ты тооже не помнишь:)"
+      }
+    ];
+
+    // Текст скрытого сюрприза (легко изменить)
+    const HIDDEN_MESSAGE = "Проверь под подушкой";
+
+    /* ═══════════════════════════════════════════════════════════════
+       Элементы DOM
+       ═══════════════════════════════════════════════════════════════ */
+    const welcomeScreen = document.getElementById("welcomeScreen");
+    const quizScreen = document.getElementById("quizScreen");
+    const finalScreen = document.getElementById("finalScreen");
+    const questionText = document.getElementById("questionText");
+    const answersContainer = document.getElementById("answersContainer");
+    const errorMsg = document.getElementById("errorMsg");
+    const progressText = document.getElementById("progressText");
+    const progressFill = document.getElementById("progressFill");
+    const questionCard = document.getElementById("questionCard");
+    const questionEmojis = document.getElementById("questionEmojis");
+    const questionEmojisBottom = document.getElementById("questionEmojisBottom");
+    const explanationCard = document.getElementById("explanationCard");
+    const explanationImage = document.getElementById("explanationImage");
+    const explanationText = document.getElementById("explanationText");
+    const continueBtn = document.getElementById("continueBtn");
+    const startBtn = document.getElementById("startBtn");
+    const surpriseBtn = document.getElementById("surpriseBtn");
+    const hiddenMessage = document.getElementById("hiddenMessage");
+    const finalPhoto = document.getElementById("finalPhoto");
+    const photoPlaceholder = document.getElementById("photoPlaceholder");
+    const typedTextEl = document.getElementById("typedText");
+    const prizeTextEl = document.getElementById("prizeText");
+    const confettiCanvas = document.getElementById("confetti-canvas");
+
+    let currentQuestion = 0;
+    const totalQuestions = QUIZ_DATA.length;
+
+    /* ═══════════════════════════════════════════════════════════════
+       Создание плавающих сердечек
+       ═══════════════════════════════════════════════════════════════ */
+    function createHearts() {
+      const heartsBg = document.getElementById("heartsBg");
+      const hearts = ["❤️", "💕", "💗", "💖", "💝"];
+
+      for (let i = 0; i < 15; i++) {
+        const heart = document.createElement("span");
+        heart.className = "heart-particle";
+        heart.textContent = hearts[Math.floor(Math.random() * hearts.length)];
+        heart.style.left = Math.random() * 100 + "%";
+        heart.style.animationDelay = Math.random() * 8 + "s";
+        heart.style.animationDuration = (6 + Math.random() * 4) + "s";
+        heartsBg.appendChild(heart);
+      }
+    }
+    createHearts();
+
+    /* ═══════════════════════════════════════════════════════════════
+       Переключение экранов с анимацией
+       ═══════════════════════════════════════════════════════════════ */
+    function showScreen(screen, hideOthers = true) {
+      if (hideOthers) {
+        [welcomeScreen, quizScreen].forEach(s => {
+          s.classList.remove("active");
+          s.classList.add("hiding");
+        });
+      }
+      screen.classList.remove("hiding");
+      screen.classList.add("active");
+    }
+
+    /* ═══════════════════════════════════════════════════════════════
+       Отображение вопроса
+       ═══════════════════════════════════════════════════════════════ */
+    /* Милые эмодзи для экрана вопроса (разные наборы для каждого вопроса) */
+    const CUTE_EMOJIS = ["💕", "🌸", "✨", "💝", "🌷", "🦋", "💖", "🌼", "🐰", "💗", "🍀", "🪷", "⭐", "🦩", "🌺", "🫧", "💫", "🐣", "🩷", "🌻", "🍬", "🎀", "🕊️", "🌙"];
+
+    function renderQuestion() {
+      const q = QUIZ_DATA[currentQuestion];
+      questionText.textContent = q.question;
+      answersContainer.innerHTML = "";
+      errorMsg.classList.remove("show");
+
+      // Уникальные милые эмодзи для текущего вопроса (сверху и снизу, без повторов)
+      const start = (currentQuestion * 3) % CUTE_EMOJIS.length;
+      questionEmojis.innerHTML = "";
+      questionEmojisBottom.innerHTML = "";
+      for (let i = 0; i < 6; i++) {
+        const span = document.createElement("span");
+        span.textContent = CUTE_EMOJIS[(start + i) % CUTE_EMOJIS.length];
+        questionEmojis.appendChild(span);
+      }
+      for (let i = 0; i < 5; i++) {
+        const span = document.createElement("span");
+        span.textContent = CUTE_EMOJIS[(start + 8 + i) % CUTE_EMOJIS.length];
+        questionEmojisBottom.appendChild(span);
+      }
+
+      q.answers.forEach((ans, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "btn";
+        btn.textContent = ans;
+        btn.onclick = () => checkAnswer(idx);
+        answersContainer.appendChild(btn);
+      });
+
+      progressText.textContent = `${currentQuestion + 1} / ${totalQuestions}`;
+      progressFill.style.width = ((currentQuestion + 1) / totalQuestions) * 100 + "%";
+    }
+
+    /* ═══════════════════════════════════════════════════════════════
+       Проверка ответа и показ объяснения
+       ═══════════════════════════════════════════════════════════════ */
+    function checkAnswer(selectedIndex) {
+      const q = QUIZ_DATA[currentQuestion];
+      if (selectedIndex === q.correct) {
+        errorMsg.classList.remove("show");
+        // Плавно скрываем карточку вопроса
+        questionCard.style.animation = "fadeOut 0.4s ease forwards";
+        setTimeout(() => {
+          questionCard.style.display = "none";
+          questionCard.style.animation = "";
+          // Показываем экран объяснения: фото из image/ и текст
+          explanationImage.src = q.image || "";
+          explanationImage.alt = "К вопросу " + (currentQuestion + 1);
+          explanationImage.onerror = function() {
+            this.style.display = "none";
+          };
+          explanationImage.onload = function() {
+            this.style.display = "block";
+          };
+          if (!q.image) explanationImage.style.display = "none";
+          explanationText.textContent = q.explanation || "Верно!";
+          explanationCard.classList.add("show");
+        }, 400);
+      } else {
+        errorMsg.textContent = "Попробуй ещё раз! 💝";
+        errorMsg.classList.add("show");
+      }
+    }
+
+    /* Переход к следующему вопросу после нажатия «Продолжить» */
+    function onContinue() {
+      explanationCard.classList.remove("show");
+      explanationImage.style.display = "block";
+      questionCard.style.display = "block";
+      currentQuestion++;
+      if (currentQuestion >= totalQuestions) {
+        showFinalScreen();
+      } else {
+        renderQuestion();
+      }
+    }
+
+    /* Добавляем CSS для fadeOut если нужно */
+    const style = document.createElement("style");
+    style.textContent = `
+      @keyframes fadeOut {
+        to { opacity: 0; transform: translateY(-15px); }
+      }
+    `;
+    document.head.appendChild(style);
+
+    /* ═══════════════════════════════════════════════════════════════
+       Эффект печати текста
+       ═══════════════════════════════════════════════════════════════ */
+    function typeWriter(element, text, speed = 80, callback) {
+      let i = 0;
+      element.innerHTML = "";
+      const cursor = document.createElement("span");
+      cursor.className = "cursor";
+      element.appendChild(cursor);
+
+      function type() {
+        if (i < text.length) {
+          const char = document.createTextNode(text[i]);
+          element.insertBefore(char, cursor);
+          i++;
+          setTimeout(type, speed);
+        } else {
+          cursor.remove();
+          if (callback) callback();
+        }
+      }
+      type();
+    }
+
+    /* ═══════════════════════════════════════════════════════════════
+       Конфетти на canvas
+       ═══════════════════════════════════════════════════════════════ */
+    function startConfetti() {
+      const ctx = confettiCanvas.getContext("2d");
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+
+      const colors = ["#e91e8c", "#f8b4d9", "#ff69b4", "#ff1493", "#fff0f5"];
+      const particles = [];
+
+      for (let i = 0; i < 80; i++) {
+        particles.push({
+          x: Math.random() * confettiCanvas.width,
+          y: Math.random() * confettiCanvas.height,
+          size: 4 + Math.random() * 6,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          vx: (Math.random() - 0.5) * 4,
+          vy: -(2 + Math.random() * 4),
+          rotation: Math.random() * 360,
+          rotSpeed: (Math.random() - 0.5) * 10
+        });
+      }
+
+      function draw() {
+        ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+        particles.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.1;
+          p.rotation += p.rotSpeed;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate((p.rotation * Math.PI) / 180);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size);
+          ctx.restore();
+        });
+        if (particles.some(p => p.y < confettiCanvas.height + 50)) {
+          requestAnimationFrame(draw);
+        }
+      }
+      draw();
+    }
+
+    /* ═══════════════════════════════════════════════════════════════
+       Финальный экран
+       ═══════════════════════════════════════════════════════════════ */
+    function showFinalScreen() {
+      quizScreen.classList.remove("active");
+      quizScreen.classList.add("hiding");
+
+      setTimeout(() => {
+        finalScreen.classList.add("active");
+        confettiCanvas.style.display = "block";
+        startConfetti();
+
+        // Воспроизведение музыки (раскомментируй, когда добавишь music.mp3)
+        // const bgMusic = document.getElementById("bgMusic");
+        // if (bgMusic) bgMusic.play().catch(() => {});
+
+        // 1. Печать первого сообщения
+        typeWriter(typedTextEl, "Вы получили самый важный приз...", 90, () => {
+          setTimeout(() => {
+            typedTextEl.innerHTML = "";
+            // 2. Печать второго сообщения
+            typeWriter(typedTextEl, "Приз — это я, любящий вас вечно ❤️", 70, () => {
+              setTimeout(() => {
+                // 3. Показываем фото или placeholder
+                finalPhoto.onerror = () => {
+                  finalPhoto.style.display = "none";
+                  photoPlaceholder.style.display = "flex";
+                  photoPlaceholder.classList.add("show");
+                };
+                finalPhoto.onload = () => {
+                  finalPhoto.style.display = "block";
+                  finalPhoto.classList.add("show");
+                  photoPlaceholder.style.display = "none";
+                };
+                if (finalPhoto.complete && finalPhoto.naturalWidth) {
+                  finalPhoto.style.display = "block";
+                  finalPhoto.classList.add("show");
+                  photoPlaceholder.style.display = "none";
+                } else {
+                  finalPhoto.style.display = "none";
+                  photoPlaceholder.style.display = "flex";
+                  photoPlaceholder.classList.add("show");
+                }
+              }, 500);
+            });
+          }, 800);
+        });
+      }, 500);
+    }
+
+    /* Обработчик кнопки «Настоящий сюрприз» */
+    surpriseBtn.onclick = () => {
+      hiddenMessage.textContent = HIDDEN_MESSAGE;
+      hiddenMessage.classList.add("show");
+    };
+
+    /* Обновляем скрытое сообщение при загрузке */
+    hiddenMessage.textContent = HIDDEN_MESSAGE;
+
+    continueBtn.onclick = onContinue;
+
+    /* ═══════════════════════════════════════════════════════════════
+       Старт квеста
+       ═══════════════════════════════════════════════════════════════ */
+    startBtn.onclick = () => {
+      welcomeScreen.classList.add("hiding");
+      setTimeout(() => {
+        welcomeScreen.classList.remove("active");
+        currentQuestion = 0;
+        quizScreen.classList.remove("hiding");
+        quizScreen.classList.add("active");
+        renderQuestion();
+      }, 400);
+    };
+
+    /* Адаптив canvas при resize */
+    window.addEventListener("resize", () => {
+      if (confettiCanvas.style.display === "block") {
+        confettiCanvas.width = window.innerWidth;
+        confettiCanvas.height = window.innerHeight;
+      }
+    });
+  </script>
+</body>
+</html>
