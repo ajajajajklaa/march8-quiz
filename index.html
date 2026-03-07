@@ -3,13 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>Романтический квест к 8 марта</title>
+  <title>Квест к 8 марта</title>
+  <!-- canvas-confetti для эффекта конфетти при правильном ответе -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
   <style>
     /* ═══════════════════════════════════════════════════════════════
        Базовые стили и переменные
        ═══════════════════════════════════════════════════════════════ */
     :root {
-      --bg-start: #ffeef8;
+      --bg-start: #ffe6f2;
       --bg-end: #fff0f5;
       --accent: #e91e8c;
       --accent-soft: #f8b4d9;
@@ -35,15 +37,37 @@
       min-height: 100dvh;
       overflow-x: hidden;
       color: var(--text);
-      /* Анимированный градиент фона */
-      background: linear-gradient(135deg, var(--bg-start) 0%, var(--bg-end) 50%, #ffe8f0 100%);
-      background-size: 400% 400%;
-      animation: gradientShift 12s ease infinite;
+      /* Многослойный градиент — более заметные переходы розового */
+      background: linear-gradient(165deg,
+        #ffb8d4 0%,
+        #ffd1e3 22%,
+        #ffe8f0 45%,
+        #fff0f6 65%,
+        #ffcce0 85%,
+        #ffb8d4 100%);
+      background-size: 300% 300%;
+      animation: gradientShift 14s ease infinite;
     }
 
+    /* Опционально: общая фотография на фоне (добавь url и раскомментируй) */
+    /* body::before {
+      content: '';
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background-image: url('./bg-photo.jpg');
+      background-size: cover;
+      background-position: center;
+      opacity: 0.1;
+      pointer-events: none;
+      z-index: -1;
+    } */
+
     @keyframes gradientShift {
-      0%, 100% { background-position: 0% 50%; }
-      50% { background-position: 100% 50%; }
+      0% { background-position: 0% 50%; }
+      33% { background-position: 100% 25%; }
+      66% { background-position: 50% 100%; }
+      100% { background-position: 0% 50%; }
     }
 
     /* ═══════════════════════════════════════════════════════════════
@@ -149,6 +173,31 @@
       background: linear-gradient(90deg, var(--accent-soft), var(--accent));
       border-radius: 3px;
       transition: width 0.5s ease;
+      box-shadow: 0 0 12px rgba(233, 30, 140, 0.4);
+    }
+
+    /* Плавное появление контента */
+    .fade-in {
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.6s ease-out, transform 0.6s ease-out;
+    }
+
+    .fade-in.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Bounce при правильном ответе */
+    @keyframes correctBounce {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.08); }
+      70% { transform: scale(0.98); }
+      100% { transform: scale(1); }
+    }
+
+    .btn.correct-bounce {
+      animation: correctBounce 0.5s ease;
     }
 
     /* ═══════════════════════════════════════════════════════════════
@@ -247,7 +296,6 @@
 
     .explanation-card.show {
       display: block;
-      animation: fadeIn 0.5s ease;
     }
 
     .explanation-image-wrap {
@@ -279,22 +327,53 @@
       min-width: 180px;
     }
 
-    /* ═══════════════════════════════════════════════════════════════
-       Сообщение об ошибке
-       ═══════════════════════════════════════════════════════════════ */
+    /* Сообщение об ошибке в карточке (fallback) */
     .error-msg {
       margin-top: 1rem;
       padding: 0.75rem 1rem;
-      background: rgba(255, 182, 193, 0.5);
       border-radius: 12px;
       font-size: 0.95rem;
-      color: #8b5a5a;
       display: none;
-      animation: shake 0.5s ease;
     }
 
-    .error-msg.show {
-      display: block;
+    /* Toast при неверном ответе (внизу экрана, работает на мобильных) */
+    .wrong-toast {
+      position: fixed;
+      bottom: calc(2rem + env(safe-area-inset-bottom, 0px));
+      left: 1rem;
+      right: 1rem;
+      margin: 0 auto;
+      max-width: 320px;
+      padding: 1rem 1.5rem;
+      background: rgba(180, 100, 120, 0.96);
+      color: #fff;
+      border-radius: 16px;
+      font-size: 1rem;
+      text-align: center;
+      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.25);
+      z-index: 9999;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translateY(20px);
+      transition: opacity 0.4s ease, transform 0.4s ease, visibility 0s 0.4s;
+      -webkit-transform: translateY(20px);
+    }
+
+    .wrong-toast.show {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+      -webkit-transform: translateY(0);
+      transition: opacity 0.4s ease, transform 0.4s ease, visibility 0s;
+    }
+
+    .wrong-toast.hiding {
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(-10px);
+      -webkit-transform: translateY(-10px);
+      transition: opacity 0.4s ease, transform 0.4s ease, visibility 0s 0.4s;
     }
 
     @keyframes shake {
@@ -427,16 +506,32 @@
       display: block;
     }
 
-    /* Canvas для конфетти */
-    #confetti-canvas {
+    /* Кнопка музыки (правый верхний угол) */
+    .music-toggle {
       position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      z-index: 99;
+      top: calc(1rem + env(safe-area-inset-top, 0px));
+      right: calc(1rem + env(safe-area-inset-right, 0px));
+      width: 44px;
+      height: 44px;
+      border: none;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.9);
+      box-shadow: 0 2px 12px rgba(233, 30, 140, 0.25);
+      font-size: 1.25rem;
+      cursor: pointer;
+      z-index: 150;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
     }
+
+    .music-toggle:hover {
+      transform: scale(1.05);
+      box-shadow: 0 4px 20px rgba(233, 30, 140, 0.35);
+    }
+
+    /* canvas-confetti создаёт свой canvas автоматически */
 
     /* ═══════════════════════════════════════════════════════════════
        Адаптивность для мобильных устройств
@@ -527,6 +622,17 @@
         font-size: 1.15rem;
         padding: 1.25rem;
       }
+
+      .music-toggle {
+        top: calc(0.75rem + env(safe-area-inset-top, 0px));
+        right: calc(0.75rem + env(safe-area-inset-right, 0px));
+      }
+
+      .wrong-toast {
+        bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
+        font-size: 0.95rem;
+        padding: 0.85rem 1.25rem;
+      }
     }
 
     /* Маленькие экраны (до 380px) */
@@ -601,17 +707,22 @@
   </style>
 </head>
 <body>
+  <!-- Кнопка вкл/выкл музыки -->
+  <button class="music-toggle" id="musicToggle" title="Включить/выключить музыку" aria-label="Музыка">🔇</button>
+
   <!-- Частицы сердечек на фоне -->
   <div class="hearts-bg" id="heartsBg"></div>
 
-  <!-- Canvas для конфетти (показывается на финальном экране) -->
-  <canvas id="confetti-canvas" style="display: none;"></canvas>
+  <!-- Toast при неверном ответе -->
+  <div class="wrong-toast" id="wrongToast">Ой, почти… попробуй ещё 💔</div>
+
+  <!-- Canvas для конфетти (canvas-confetti создаёт свой canvas) -->
 
   <div class="container">
     <!-- Экран приветствия -->
     <section class="screen active" id="welcomeScreen">
       <h1>💕 С Днём 8 марта! 💕</h1>
-      <p>Пройди романтический квест и узнай, какой подарок тебя ждёт...</p>
+      <p>Пройди квест и узнай, какой подарок тебя ждёт...</p>
       <button class="btn" id="startBtn">Начать квест</button>
     </section>
 
@@ -646,15 +757,16 @@
         <img class="final-photo" id="finalPhoto" src="./photo.jpg" alt="Наше фото" style="display: none;">
         <div class="final-photo-placeholder" id="photoPlaceholder" style="display: none;">📷</div>
         <button class="btn surprise-btn" id="surpriseBtn">Нажми, чтобы получить настоящий сюрприз</button>
-        <div class="hidden-message" id="hiddenMessage">Проверь под подушкой</div>
+        <div class="hidden-message" id="hiddenMessage">Проверь в полке сверху</div>
       </div>
     </section>
   </div>
 
-  <!-- Фоновая романтическая музыка (добавь свой файл music.mp3 в папку) -->
-  <!-- <audio id="bgMusic" loop>
+  <!-- Фоновая музыка (замени src на свою ссылку: mp3/ogg) -->
+  <audio id="bgMusic" loop>
     <source src="./music.mp3" type="audio/mpeg">
-  </audio> -->
+    <source src="./music.ogg" type="audio/ogg">
+  </audio>
 
   <script>
     /* ═══════════════════════════════════════════════════════════════
@@ -741,7 +853,7 @@
     ];
 
     // Текст скрытого сюрприза (легко изменить)
-    const HIDDEN_MESSAGE = "Проверь под подушкой";
+    const HIDDEN_MESSAGE = "Проверь в полке сверху";
 
     /* ═══════════════════════════════════════════════════════════════
        Элементы DOM
@@ -768,7 +880,9 @@
     const photoPlaceholder = document.getElementById("photoPlaceholder");
     const typedTextEl = document.getElementById("typedText");
     const prizeTextEl = document.getElementById("prizeText");
-    const confettiCanvas = document.getElementById("confetti-canvas");
+    const wrongToast = document.getElementById("wrongToast");
+    const musicToggle = document.getElementById("musicToggle");
+    const bgMusic = document.getElementById("bgMusic");
 
     let currentQuestion = 0;
     const totalQuestions = QUIZ_DATA.length;
@@ -837,8 +951,20 @@
         const btn = document.createElement("button");
         btn.className = "btn";
         btn.textContent = ans;
-        btn.onclick = () => checkAnswer(idx);
+        btn.dataset.correct = idx === q.correct ? "1" : "0";
+        if (idx === q.correct) btn.classList.add("correct");
+        btn.onclick = () => checkAnswer(idx, btn);
         answersContainer.appendChild(btn);
+      });
+
+      // Плавное появление контента (fade-in класс)
+      [questionEmojis, questionCard].forEach(el => {
+        if (el) {
+          el.classList.remove("fade-in", "visible");
+          el.offsetHeight;
+          el.classList.add("fade-in");
+          setTimeout(() => el.classList.add("visible"), 150);
+        }
       });
 
       progressText.textContent = `${currentQuestion + 1} / ${totalQuestions}`;
@@ -848,37 +974,78 @@
     /* ═══════════════════════════════════════════════════════════════
        Проверка ответа и показ объяснения
        ═══════════════════════════════════════════════════════════════ */
-    function checkAnswer(selectedIndex) {
+    const CONFETTI_COLORS = ["#e91e8c", "#f8b4d9", "#ff69b4", "#ff1493", "#fff0f5"];
+
+    function fireConfetti() {
+      if (typeof confetti !== "function") return;
+      confetti({
+        particleCount: 100,
+        spread: 70,
+        origin: { y: 0.6 },
+        colors: CONFETTI_COLORS
+      });
+      setTimeout(() => {
+        confetti({
+          particleCount: 50,
+          angle: 60,
+          spread: 55,
+          origin: { x: 0, y: 0.7 },
+          colors: CONFETTI_COLORS
+        });
+        confetti({
+          particleCount: 50,
+          angle: 120,
+          spread: 55,
+          origin: { x: 1, y: 0.7 },
+          colors: CONFETTI_COLORS
+        });
+      }, 150);
+    }
+
+    function checkAnswer(selectedIndex, btn) {
       const q = QUIZ_DATA[currentQuestion];
       if (selectedIndex === q.correct) {
         errorMsg.classList.remove("show");
-        // Плавно скрываем карточку вопроса
-        questionCard.style.animation = "fadeOut 0.4s ease forwards";
+        wrongToast.classList.remove("show", "hiding");
+
+        // Короткая анимация bounce на выбранной карточке
+        btn.classList.add("correct-bounce");
+        fireConfetti();
+
         setTimeout(() => {
-          questionCard.style.display = "none";
-          questionCard.style.animation = "";
-          // Показываем экран объяснения: фото из image/ и текст
-          explanationImage.src = q.image || "";
-          explanationImage.alt = "К вопросу " + (currentQuestion + 1);
-          explanationImage.onerror = function() {
-            this.style.display = "none";
-          };
-          explanationImage.onload = function() {
-            this.style.display = "block";
-          };
-          if (!q.image) explanationImage.style.display = "none";
-          explanationText.textContent = q.explanation || "Верно!";
-          explanationCard.classList.add("show");
-        }, 400);
+          questionCard.style.animation = "fadeOut 0.4s ease forwards";
+          setTimeout(() => {
+            questionCard.style.display = "none";
+            questionCard.style.animation = "";
+            explanationImage.src = q.image || "";
+            explanationImage.alt = "К вопросу " + (currentQuestion + 1);
+            explanationImage.onerror = function() { this.style.display = "none"; };
+            explanationImage.onload = function() { this.style.display = "block"; };
+            if (!q.image) explanationImage.style.display = "none";
+            explanationText.textContent = q.explanation || "Верно!";
+            explanationCard.classList.add("show");
+            explanationCard.classList.remove("fade-in", "visible");
+            explanationCard.offsetHeight;
+            explanationCard.classList.add("fade-in");
+            setTimeout(() => explanationCard.classList.add("visible"), 100);
+          }, 400);
+        }, 500);
       } else {
-        errorMsg.textContent = "Попробуй ещё раз! 💝";
-        errorMsg.classList.add("show");
+        navigator.vibrate?.([100, 50, 100]);
+        wrongToast.textContent = "Ой, почти… попробуй ещё 💔";
+        wrongToast.classList.remove("show", "hiding");
+        requestAnimationFrame(() => {
+          wrongToast.classList.add("show");
+          setTimeout(() => {
+            wrongToast.classList.add("hiding");
+            setTimeout(() => wrongToast.classList.remove("show", "hiding"), 400);
+          }, 2000);
+        });
       }
     }
 
-    /* Переход к следующему вопросу после нажатия «Продолжить» */
     function onContinue() {
-      explanationCard.classList.remove("show");
+      explanationCard.classList.remove("show", "fade-in", "visible");
       explanationImage.style.display = "block";
       questionCard.style.display = "block";
       currentQuestion++;
@@ -922,49 +1089,10 @@
       type();
     }
 
-    /* ═══════════════════════════════════════════════════════════════
-       Конфетти на canvas
-       ═══════════════════════════════════════════════════════════════ */
-    function startConfetti() {
-      const ctx = confettiCanvas.getContext("2d");
-      confettiCanvas.width = window.innerWidth;
-      confettiCanvas.height = window.innerHeight;
-
-      const colors = ["#e91e8c", "#f8b4d9", "#ff69b4", "#ff1493", "#fff0f5"];
-      const particles = [];
-
-      for (let i = 0; i < 80; i++) {
-        particles.push({
-          x: Math.random() * confettiCanvas.width,
-          y: Math.random() * confettiCanvas.height,
-          size: 4 + Math.random() * 6,
-          color: colors[Math.floor(Math.random() * colors.length)],
-          vx: (Math.random() - 0.5) * 4,
-          vy: -(2 + Math.random() * 4),
-          rotation: Math.random() * 360,
-          rotSpeed: (Math.random() - 0.5) * 10
-        });
-      }
-
-      function draw() {
-        ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
-        particles.forEach(p => {
-          p.x += p.vx;
-          p.y += p.vy;
-          p.vy += 0.1;
-          p.rotation += p.rotSpeed;
-          ctx.save();
-          ctx.translate(p.x, p.y);
-          ctx.rotate((p.rotation * Math.PI) / 180);
-          ctx.fillStyle = p.color;
-          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size);
-          ctx.restore();
-        });
-        if (particles.some(p => p.y < confettiCanvas.height + 50)) {
-          requestAnimationFrame(draw);
-        }
-      }
-      draw();
+    function startFinalConfetti() {
+      fireConfetti();
+      setTimeout(fireConfetti, 300);
+      setTimeout(fireConfetti, 600);
     }
 
     /* ═══════════════════════════════════════════════════════════════
@@ -976,12 +1104,9 @@
 
       setTimeout(() => {
         finalScreen.classList.add("active");
-        confettiCanvas.style.display = "block";
-        startConfetti();
+        startFinalConfetti();
 
-        // Воспроизведение музыки (раскомментируй, когда добавишь music.mp3)
-        // const bgMusic = document.getElementById("bgMusic");
-        // if (bgMusic) bgMusic.play().catch(() => {});
+        if (bgMusic && !bgMusic.paused) bgMusic.play().catch(() => {});
 
         // 1. Печать первого сообщения
         typeWriter(typedTextEl, "Вы получили самый важный приз...", 90, () => {
@@ -1028,6 +1153,25 @@
 
     continueBtn.onclick = onContinue;
 
+    /* Музыка: автозапуск после первого клика (обход autoplay-политики) */
+    document.addEventListener("click", () => {
+      if (bgMusic) {
+        bgMusic.volume = 0.15;
+        bgMusic.play().then(() => { musicToggle.textContent = "🎵"; }).catch(() => {});
+      }
+    }, { once: true });
+
+    musicToggle.onclick = () => {
+      if (!bgMusic) return;
+      if (bgMusic.paused) {
+        bgMusic.play().catch(() => {});
+        musicToggle.textContent = "🎵";
+      } else {
+        bgMusic.pause();
+        musicToggle.textContent = "🔇";
+      }
+    };
+
     /* ═══════════════════════════════════════════════════════════════
        Старт квеста
        ═══════════════════════════════════════════════════════════════ */
@@ -1042,13 +1186,6 @@
       }, 400);
     };
 
-    /* Адаптив canvas при resize */
-    window.addEventListener("resize", () => {
-      if (confettiCanvas.style.display === "block") {
-        confettiCanvas.width = window.innerWidth;
-        confettiCanvas.height = window.innerHeight;
-      }
-    });
   </script>
 </body>
 </html>
